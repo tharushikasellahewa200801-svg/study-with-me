@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8dce8">
+  <title>Blush Study Planner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Blush Study Planner home">
+        <span class="brand-mark">✿</span>
+        <span><strong>blush</strong><small>STUDY PLANNER</small></span>
+      </a>
+      <div class="side-date" id="sidebarDate"></div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="dashboard"><span>⌂</span> Dashboard</button>
+        <button class="nav-link" data-view="tasks"><span>☷</span> Study tasks</button>
+        <button class="nav-link" data-view="timetable"><span>▦</span> Timetable</button>
+        <button class="nav-link" data-view="subjects"><span>✎</span> Subjects</button>
+        <button class="nav-link" data-view="progress"><span>♡</span> Progress</button>
+      </nav>
+      <div class="sidebar-note">
+        <span class="note-flower">✿</span>
+        <p>Little by little,<br><strong>you are getting there.</strong></p>
+      </div>
+      <div class="storage-note"><span class="storage-dot"></span> Saved on this device</div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="todayLabel">YOUR STUDY SPACE</p>
+          <h1 id="pageTitle">Good morning, student <span>♡</span></h1>
+        </div>
+        <div class="top-actions">
+          <button class="icon-button" id="todayButton" title="Go to today">⌂</button>
+          <div class="avatar">✿</div>
+        </div>
+      </header>
+
+      <section class="view active" id="dashboardView">
+        <div class="welcome-card">
+          <div>
+            <p class="eyebrow">A FRESH PAGE, A FRESH START</p>
+            <h2>Make today count,<br><em>one task at a time.</em></h2>
+            <p class="welcome-sub" id="welcomeDate"></p>
+            <button class="primary-button" data-open-task>＋ Add a study task</button>
+          </div>
+          <div class="welcome-art" aria-hidden="true">
+            <div class="sun"></div><div class="book book-one"></div><div class="book book-two"></div>
+            <div class="plant">❀</div><div class="sparkle">✦</div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-icon pink">☷</div><div><span>Tasks for today</span><strong id="todayTasksCount">0</strong><small id="todayTasksMeta">Keep your focus gentle</small></div></article>
+          <article class="stat-card"><div class="stat-icon lilac">✓</div><div><span>Completed</span><strong id="completedCount">0</strong><small id="completedMeta">Every step matters</small></div></article>
+          <article class="stat-card"><div class="stat-icon peach">◷</div><div><span>Study time planned</span><strong id="studyTime">0h</strong><small>From your timetable</small></div></article>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">YOUR PRIORITIES</p><h3>Today's study tasks</h3></div><button class="text-button" data-go="tasks">View all →</button></div>
+            <div id="dashboardTasks" class="task-list"></div>
+          </section>
+          <section class="panel quote-panel">
+            <div class="quote-flower">❀</div><p class="eyebrow">A LITTLE REMINDER</p>
+            <h3>Progress is still progress, even when it's slow.</h3>
+            <p>Take a breath. Choose one small thing and begin.</p>
+            <div class="quote-line"></div><span>YOUR GENTLE STUDY CORNER ♡</span>
+          </section>
+        </div>
+        <section class="panel week-panel">
+          <div class="panel-heading"><div><p class="eyebrow">YOUR WEEK AT A GLANCE</p><h3>Weekly focus</h3></div><button class="text-button" data-go="progress">See progress →</button></div>
+          <div class="week-strip" id="weekStrip"></div>
+        </section>
+      </section>
+
+      <section class="view" id="tasksView">
+        <div class="section-intro"><div><p class="eyebrow">PLAN • DO • COMPLETE</p><h2>Your study tasks</h2><p>Keep assignments, revision and little goals in one place.</p></div><button class="primary-button" data-open-task>＋ New task</button></div>
+        <div class="toolbar"><div class="filter-tabs" id="taskFilters"><button class="selected" data-filter="all">All</button><button data-filter="open">To do</button><button data-filter="done">Completed</button></div><input id="taskSearch" class="search-input" type="search" placeholder="Search tasks…"></div>
+        <div class="panel"><div id="allTasks" class="task-list"></div></div>
+      </section>
+
+      <section class="view" id="timetableView">
+        <div class="section-intro"><div><p class="eyebrow">MAKE SPACE FOR WHAT MATTERS</p><h2>Study timetable</h2><p>Add your study sessions and build a routine that works for you.</p></div><button class="primary-button" data-open-session>＋ Add session</button></div>
+        <div class="panel"><div class="panel-heading"><h3>Your sessions</h3><span class="muted" id="sessionCount">0 sessions</span></div><div id="sessionList" class="session-list"></div></div>
+      </section>
+
+      <section class="view" id="subjectsView">
+        <div class="section-intro"><div><p class="eyebrow">ORGANISE YOUR LEARNING</p><h2>Your subjects</h2><p>Give each subject its own little space.</p></div><button class="primary-button" data-open-subject>＋ Add subject</button></div>
+        <div class="subject-grid" id="subjectGrid"></div>
+      </section>
+
+      <section class="view" id="progressView">
+        <div class="section-intro"><div><p class="eyebrow">NOTICE HOW FAR YOU'VE COME</p><h2>Your progress</h2><p>Small consistent efforts add up.</p></div></div>
+        <div class="stats-grid progress-stats">
+          <article class="stat-card"><div class="stat-icon pink">✓</div><div><span>Tasks completed</span><strong id="totalCompleted">0</strong><small>All-time achievements</small></div></article>
+          <article class="stat-card"><div class="stat-icon lilac">◎</div><div><span>Completion rate</span><strong id="completionRate">0%</strong><small>Completed / all tasks</small></div></article>
+          <article class="stat-card"><div class="stat-icon peach">▦</div><div><span>Study sessions</span><strong id="totalSessions">0</strong><small>Sessions in your plan</small></div></article>
+        </div>
+        <div class="panel progress-panel"><div class="panel-heading"><div><p class="eyebrow">A QUICK LOOK</p><h3>Task completion</h3></div></div><div class="progress-track"><div id="progressBar"></div></div><div class="progress-labels"><span>Keep showing up for yourself ♡</span><strong id="progressPercent">0%</strong></div></div>
+        <div class="panel"><div class="panel-heading"><h3>Recently completed</h3></div><div id="recentCompleted" class="task-list"></div></div>
+      </section>
+
+      <footer>Made with care for your study days <span>♡</span> <button id="exportButton" class="footer-button">Export backup</button><button id="importButton" class="footer-button">Import backup</button><button id="resetButton" class="footer-button danger-text">Reset data</button><input type="file" id="importFile" accept="application/json" hidden></footer>
+    </main>
+  </div>
+
+  <dialog id="taskDialog" class="modal">
+    <form id="taskForm" method="dialog">
+      <div class="modal-heading"><div><p class="eyebrow">A NEW LITTLE GOAL</p><h2 id="taskModalTitle">Add a study task</h2></div><button type="button" class="close-button" data-close>×</button></div>
+      <input type="hidden" id="taskId">
+      <label>Task title<input id="taskTitle" required maxlength="100" placeholder="e.g. Revise algebra chapter"></label>
+      <div class="form-row"><label>Subject<select id="taskSubject"><option value="">No subject</option></select></label><label>Due date<input id="taskDue" type="date"></label></div>
+      <div class="form-row"><label>Priority<select id="taskPriority"><option>Medium</option><option>High</option><option>Low</option></select></label><label>Estimated time (minutes)<input id="taskMinutes" type="number" min="0" max="1440" value="30"></label></div>
+      <label>Notes<textarea id="taskNotes" rows="3" placeholder="Anything you want to remember…"></textarea></label>
+      <div class="modal-actions"><button type="button" class="secondary-button" data-close>Cancel</button><button type="submit" class="primary-button">Save task</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="sessionDialog" class="modal">
+    <form id="sessionForm" method="dialog">
+      <div class="modal-heading"><div><p class="eyebrow">MAKE TIME TO LEARN</p><h2>Add a study session</h2></div><button type="button" class="close-button" data-close>×</button></div>
+      <label>Session title<input id="sessionTitle" required placeholder="e.g. ICT revision"></label>
+      <div class="form-row"><label>Subject<select id="sessionSubject"><option value="">No subject</option></select></label><label>Date<input id="sessionDate" type="date" required></label></div>
+      <div class="form-row"><label>Start time<input id="sessionStart" type="time" required value="16:00"></label><label>End time<input id="sessionEnd" type="time" required value="17:00"></label></div>
+      <div class="modal-actions"><button type="button" class="secondary-button" data-close>Cancel</button><button type="submit" class="primary-button">Save session</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="subjectDialog" class="modal">
+    <form id="subjectForm" method="dialog">
+      <div class="modal-heading"><div><p class="eyebrow">YOUR LEARNING COLLECTION</p><h2>Add a subject</h2></div><button type="button" class="close-button" data-close>×</button></div>
+      <label>Subject name<input id="subjectName" required maxlength="50" placeholder="e.g. Mathematics"></label>
+      <label>Choose a colour<select id="subjectColor"><option value="rose">Soft rose</option><option value="lavender">Lavender</option><option value="peach">Peach</option><option value="mint">Mint</option><option value="blue">Powder blue</option></select></label>
+      <div class="modal-actions"><button type="button" class="secondary-button" data-close>Cancel</button><button type="submit" class="primary-button">Save subject</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

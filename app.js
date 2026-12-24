@@ -1,0 +1,63 @@
+(() => {
+  const KEY = "blushStudyPlanner.v1";
+  const $ = (id) => document.getElementById(id);
+  const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+  const dateObj = (iso) => { const [y,m,d] = iso.split("-").map(Number); return new Date(y,m-1,d); };
+  const prettyDate = (iso, options={weekday:"short",month:"short",day:"numeric"}) => iso ? dateObj(iso).toLocaleDateString(undefined,options) : "No due date";
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const defaults = () => ({tasks:[],sessions:[],subjects:[]});
+  let state = load();
+  let currentFilter = "all";
+  function load(){ try { const parsed=JSON.parse(localStorage.getItem(KEY)); return parsed && Array.isArray(parsed.tasks) ? {...defaults(),...parsed} : defaults(); } catch { return defaults(); } }
+  function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+  function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.timer); toast.timer=setTimeout(()=>t.classList.remove("show"),2200); }
+  function escapeHTML(s=""){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function subjectName(id){ return state.subjects.find(s=>s.id===id)?.name || "No subject"; }
+  function subjectOptions(selectId,selected=""){ const el=$(selectId); el.innerHTML='<option value="">No subject</option>'+state.subjects.map(s=>`<option value="${s.id}">${escapeHTML(s.name)}</option>`).join(""); el.value=selected; }
+  function taskHTML(t){ return `<div class="task-row ${t.done?"done":""}"><input class="task-check" type="checkbox" data-toggle="${t.id}" ${t.done?"checked":""} aria-label="Mark ${escapeHTML(t.title)} complete"><div class="task-main"><span class="task-title">${escapeHTML(t.title)}</span><span class="task-sub">${escapeHTML(subjectName(t.subjectId))} · ${t.due?`Due ${prettyDate(t.due)}`:"No due date"}${t.minutes?` · ${t.minutes} min`:""}</span></div><span class="priority ${escapeHTML(t.priority)}">${escapeHTML(t.priority)}</span><div class="task-actions"><button class="mini-action" data-edit="${t.id}" title="Edit">✎</button><button class="mini-action" data-delete-task="${t.id}" title="Delete">×</button></div></div>`; }
+  function render(){
+    const today=todayISO(), tasksToday=state.tasks.filter(t=>t.due===today), done=state.tasks.filter(t=>t.done).length;
+    $("sidebarDate").textContent=new Date().toLocaleDateString(undefined,{month:"long",year:"numeric"});
+    $("todayLabel").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}).toUpperCase();
+    $("welcomeDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+    $("todayTasksCount").textContent=tasksToday.length; $("completedCount").textContent=tasksToday.filter(t=>t.done).length;
+    $("completedMeta").textContent=tasksToday.length?`${tasksToday.filter(t=>t.done).length} of ${tasksToday.length} finished`:"Every step matters";
+    const minutes=state.sessions.reduce((sum,s)=>sum+Math.max(0,(toMinutes(s.end)-toMinutes(s.start))),0);
+    $("studyTime").textContent=minutes>=60?`${Math.floor(minutes/60)}h${minutes%60?` ${minutes%60}m`:""}`:`${minutes}m`;
+    $("dashboardTasks").innerHTML=tasksToday.length?tasksToday.slice(0,5).map(taskHTML).join(""):'<div class="empty-state">No tasks due today. Add a small goal to get started ♡</div>';
+    const query=$("taskSearch").value.toLowerCase();
+    const visible=state.tasks.filter(t=>(currentFilter==="all"||(currentFilter==="open"&&!t.done)||(currentFilter==="done"&&t.done))&&(`${t.title} ${subjectName(t.subjectId)} ${t.notes||""}`).toLowerCase().includes(query)).sort((a,b)=>(a.done-b.done)||(a.due||"9999").localeCompare(b.due||"9999"));
+    $("allTasks").innerHTML=visible.length?visible.map(taskHTML).join(""):'<div class="empty-state">Nothing here yet. Your next study goal can start right here ♡</div>';
+    $("sessionCount").textContent=`${state.sessions.length} session${state.sessions.length===1?"":"s"}`;
+    const sessions=[...state.sessions].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    $("sessionList").innerHTML=sessions.length?sessions.map(s=>`<div class="session-row"><div class="session-time">${escapeHTML(s.start)} – ${escapeHTML(s.end)}</div><div><div class="session-title">${escapeHTML(s.title)}</div><div class="session-meta">${escapeHTML(subjectName(s.subjectId))} · ${prettyDate(s.date,{weekday:"long",month:"short",day:"numeric"})}</div></div><button class="mini-action" data-delete-session="${s.id}" title="Delete session">×</button></div>`).join(""):'<div class="empty-state">No study sessions planned yet.</div>';
+    $("subjectGrid").innerHTML=state.subjects.length?state.subjects.map(s=>`<article class="subject-card"><button class="mini-action" data-delete-subject="${s.id}" title="Delete subject">×</button><div class="subject-swatch ${s.color}">✎</div><h3>${escapeHTML(s.name)}</h3><p>${state.tasks.filter(t=>t.subjectId===s.id).length} tasks · ${state.sessions.filter(x=>x.subjectId===s.id).length} sessions</p></article>`).join(""):'<div class="panel empty-state">Add your first subject to organise your study life.</div>';
+    $("totalCompleted").textContent=done; $("completionRate").textContent=`${state.tasks.length?Math.round(done/state.tasks.length*100):0}%`; $("totalSessions").textContent=state.sessions.length;
+    const pct=state.tasks.length?Math.round(done/state.tasks.length*100):0; $("progressBar").style.width=pct+"%"; $("progressPercent").textContent=pct+"%";
+    const recent=state.tasks.filter(t=>t.done).slice(-5).reverse(); $("recentCompleted").innerHTML=recent.length?recent.map(taskHTML).join(""):'<div class="empty-state">Your completed tasks will appear here. You can do it ♡</div>';
+    renderWeek(); subjectOptions("taskSubject"); subjectOptions("sessionSubject");
+  }
+  function toMinutes(time){const [h,m]=time.split(":").map(Number);return h*60+m;}
+  function renderWeek(){ const today=dateObj(todayISO()); const start=new Date(today); start.setDate(today.getDate()-((today.getDay()+6)%7)); $("weekStrip").innerHTML=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;const count=state.tasks.filter(t=>t.due===iso).length;return `<div class="week-day ${iso===todayISO()?"today":""}"><strong>${d.toLocaleDateString(undefined,{weekday:"short"})}</strong><span>${d.getDate()}</span><small>${count?count+" task"+(count===1?"":"s"):"—"}</small></div>`;}).join(""); }
+  function showView(name){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(name+"View").classList.add("active");document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.view===name));const titles={dashboard:"Good morning, student ♡",tasks:"Your study tasks",timetable:"Your study timetable",subjects:"Your subjects",progress:"Your progress"};$("pageTitle").textContent=titles[name];}
+  document.querySelectorAll(".nav-link").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+  document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.go)));
+  $("todayButton").addEventListener("click",()=>showView("dashboard"));
+  document.querySelectorAll("[data-open-task]").forEach(b=>b.addEventListener("click",()=>openTask()));
+  document.querySelectorAll("[data-open-session]").forEach(b=>b.addEventListener("click",()=>{$("sessionForm").reset();subjectOptions("sessionSubject");$("sessionDate").value=todayISO();$("sessionDialog").showModal();}));
+  document.querySelectorAll("[data-open-subject]").forEach(b=>b.addEventListener("click",()=>$("subjectDialog").showModal()));
+  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+  function openTask(id){const t=state.tasks.find(x=>x.id===id);$("taskForm").reset();subjectOptions("taskSubject",t?.subjectId||"");$("taskId").value=t?.id||"";$("taskTitle").value=t?.title||"";$("taskDue").value=t?.due||todayISO();$("taskPriority").value=t?.priority||"Medium";$("taskMinutes").value=t?.minutes??30;$("taskNotes").value=t?.notes||"";$("taskModalTitle").textContent=t?"Edit study task":"Add a study task";$("taskDialog").showModal();}
+  $("taskForm").addEventListener("submit",e=>{e.preventDefault();const id=$("taskId").value;const task={id:id||uid(),title:$("taskTitle").value.trim(),subjectId:$("taskSubject").value,due:$("taskDue").value,priority:$("taskPriority").value,minutes:Number($("taskMinutes").value)||0,notes:$("taskNotes").value.trim(),done:id?(state.tasks.find(t=>t.id===id)?.done||false):false};if(!task.title)return;if(id)state.tasks=state.tasks.map(t=>t.id===id?task:t);else state.tasks.push(task);save();render();$("taskDialog").close();toast(id?"Task updated":"Task added");});
+  $("sessionForm").addEventListener("submit",e=>{e.preventDefault();const start=$("sessionStart").value,end=$("sessionEnd").value;if(toMinutes(end)<=toMinutes(start)){toast("End time must be after start time");return;}state.sessions.push({id:uid(),title:$("sessionTitle").value.trim(),subjectId:$("sessionSubject").value,date:$("sessionDate").value,start,end});save();render();$("sessionDialog").close();toast("Study session saved");});
+  $("subjectForm").addEventListener("submit",e=>{e.preventDefault();const name=$("subjectName").value.trim();if(!name)return;if(state.subjects.some(s=>s.name.toLowerCase()===name.toLowerCase())){toast("That subject already exists");return;}state.subjects.push({id:uid(),name,color:$("subjectColor").value});save();render();$("subjectDialog").close();$("subjectForm").reset();toast("Subject added");});
+  document.addEventListener("click",e=>{const edit=e.target.closest("[data-edit]");if(edit)openTask(edit.dataset.edit);const del=e.target.closest("[data-delete-task]");if(del&&confirm("Delete this task?")){state.tasks=state.tasks.filter(t=>t.id!==del.dataset.deleteTask);save();render();toast("Task deleted");}const ds=e.target.closest("[data-delete-session]");if(ds&&confirm("Delete this study session?")){state.sessions=state.sessions.filter(s=>s.id!==ds.dataset.deleteSession);save();render();toast("Session deleted");}const sub=e.target.closest("[data-delete-subject]");if(sub&&confirm("Delete this subject? Tasks and sessions will stay, but become unassigned.")){state.subjects=state.subjects.filter(s=>s.id!==sub.dataset.deleteSubject);state.tasks.forEach(t=>{if(t.subjectId===sub.dataset.deleteSubject)t.subjectId="";});state.sessions.forEach(s=>{if(s.subjectId===sub.dataset.deleteSubject)s.subjectId="";});save();render();toast("Subject deleted");}});
+  document.addEventListener("change",e=>{const check=e.target.closest("[data-toggle]");if(check){const t=state.tasks.find(x=>x.id===check.dataset.toggle);if(t){t.done=check.checked;save();render();toast(t.done?"Lovely work — task completed!":"Task marked as to do");}}});
+  $("taskFilters").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;currentFilter=b.dataset.filter;$("taskFilters").querySelectorAll("button").forEach(x=>x.classList.toggle("selected",x===b));render();});
+  $("taskSearch").addEventListener("input",render);
+  $("exportButton").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`blush-study-planner-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);toast("Backup exported");});
+  $("importButton").addEventListener("click",()=>$("importFile").click());
+  $("importFile").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data||!Array.isArray(data.tasks)||!Array.isArray(data.sessions)||!Array.isArray(data.subjects))throw new Error();if(!confirm("Import this backup and replace the planner data on this device?"))return;state=data;save();render();toast("Backup imported");}catch{toast("That backup file is not valid");}e.target.value="";});
+  $("resetButton").addEventListener("click",()=>{if(confirm("This will permanently clear all planner data stored in this browser. Export a backup first if you may need it. Continue?")){state=defaults();save();render();toast("Planner reset");}});
+  render();
+})();
